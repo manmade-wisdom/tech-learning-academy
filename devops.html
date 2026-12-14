@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Docker and CI/CD | Tech Learning Academy</title><meta name="description" content="Practical corporate IT training: Docker and CI/CD"><style>body{margin:auto;max-width:850px;padding:24px;background:#fffaf3;color:#233348;font:17px/1.65 system-ui}article{background:white;border:1px solid #e8e0d6;border-radius:16px;padding:20px;margin:18px 0}a{color:#175c54}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#18263c;color:white;padding:14px}aside{background:#e2f2e9;padding:18px;border-radius:12px}</style><header><a href="/">Tech Learning Academy</a> · <a href="corporate-it.html">Corporate IT</a></header><main><h1>Docker and CI/CD</h1><aside>EMP-104 · Fictional workplace assignment · Local instructional practice only</aside><article><h2>1. Container basics</h2><p>Build a local Python API image using a reviewed dependency lockfile and a supported pinned base image. The sample assumes main.py and requirements.txt exist.</p><p lang="te">Docker image మరియు container అర్థం చేసుకోండి.</p><pre>FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY main.py .
+RUN useradd -m appuser
+USER appuser
+CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]</pre><label><input type="checkbox"> Reviewed this step (session only)</label></article><article><h2>2. Local run</h2><p>Bind to loopback only. The fail-closed API still requires a configured identity provider.</p><p lang="te">Local container నడపండి.</p><pre>docker build -t employee-api .
+docker run --rm -p 127.0.0.1:8000:8000 employee-api</pre><label><input type="checkbox"> Reviewed this step (session only)</label></article><article><h2>3. CI workflow</h2><p>Save in a training repository under .github/workflows/ci.yml. Assumes Python files and requirements.txt at root. Review and pin action revisions before production use; check Actions quotas.</p><p lang="te">GitHub Actions తో tests automate చేయండి.</p><pre>name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt pytest httpx
+      - run: python -m pytest</pre><label><input type="checkbox"> Reviewed this step (session only)</label></article><article><h2>4. Release gates</h2><p>Build once, scan, test in QA, require approval for production, monitor and roll back to a known-good artifact. Never put secrets in YAML.</p><p lang="te">Release ముందు approvals మరియు rollback సిద్ధం చేయండి.</p><label><input type="checkbox"> Reviewed this step (session only)</label></article><article><h2>AI review exercise</h2><p>First complete the assignment independently. Ask an employer-approved AI tool to review your fictional solution for docker and ci/cd, identify assumptions, security risks and missing tests. Verify against official documentation. Never share secrets or real records.</p><h2>Knowledge check</h2><p>What evidence should you provide before requesting approval?</p><details><summary>Suggested answer</summary>Requirements, test results, security checks, limitations and a reviewed release or rollback plan.</details></article><p><a href="/#courses">All courses</a> · <a href="/#legal">Privacy and educational notices</a></p></main><footer>Independent educational preview. Examples not executed or certified. No paid resources required by the website.</footer></html>
