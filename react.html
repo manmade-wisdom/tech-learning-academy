@@ -1,1 +1,70 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>React frontend | Tech Learning Academy</title><meta name="description" content="Learn components, state and API-driven user interfaces."><link rel="canonical" href="https://tech-learning-academy.onrender.com/react.html"><style>body{margin:0;background:#fffaf3;color:#233348;font:17px/1.7 system-ui,sans-serif}header,main,footer{max-width:850px;margin:auto;padding:24px}a{color:#175c54}article{background:white;border:1px solid #e8e0d6;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,44px);line-height:1.2}small{color:#53635f}aside{background:#e2f2e9;padding:18px;border-radius:12px}</style></head><body><header><a href="/">Tech Learning Academy</a> · Free corporate IT learning</header><main><small>FOUNDATION LESSON · FICTIONAL WORKPLACE PROJECT</small><h1>React frontend</h1><p>Learn components, state and API-driven user interfaces.</p><article><h2>Workplace ticket</h2><p>Build an employee search screen.</p><h2>Practice assignment</h2><p>Create a controlled search input. Fetch results from a fictional API, handle loading and errors, and render an accessible list. Test empty results and keyboard navigation.</p><h2>Knowledge check</h2><p>How would you demonstrate that your solution meets the requirement?</p><details><summary>Suggested answer</summary><p>Document acceptance criteria, demonstrate expected behavior, test failure cases and request peer review before release.</p></details></article><aside><strong>Professional practice:</strong> Never rely on frontend controls alone for authorization.</aside><p><a href="/#ai-labs">Continue with AI workplace labs</a> · <a href="/#courses">Explore all courses</a></p></main><footer>Independent educational preview. Original instructional examples; no employment or certification guarantee. <a href="/#legal">Privacy and educational notices</a>. This lesson is in English; bilingual introductions are available on the homepage.</footer></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>React frontend | Tech Learning Academy</title><meta name="description" content="Learn components, state and API-driven user interfaces."><link rel="canonical" href="https://tech-learning-academy.onrender.com/react.html"><style>body{margin:0;background:#fffaf3;color:#233348;font:17px/1.7 system-ui,sans-serif}header,main,footer{max-width:850px;margin:auto;padding:24px}a{color:#175c54}article{background:white;border:1px solid #e8e0d6;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,44px);line-height:1.2}small{color:#53635f}aside{background:#e2f2e9;padding:18px;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#18263c;color:white;padding:16px;border-radius:10px;font-size:14px}button,input{font:inherit;padding:8px;margin:4px}label{display:block}button{cursor:pointer}</style></head><body><header><a href="/">Tech Learning Academy</a> · Free corporate IT learning</header><main><small>FOUNDATION LESSON · FICTIONAL WORKPLACE PROJECT</small><h1>React frontend</h1><p>Learn components, state and API-driven user interfaces.</p><aside>EMP-104 · Build locally with React and TypeScript. <a href="corporate-it.html">Review the ticket requirements</a>.</aside><article><h2>1. Set up a local React project</h2><p>Install a supported Node.js version compatible with current Vite requirements. Run these commands locally; npm downloads dependencies. Review licenses and lockfile.</p><p lang="te">Node.js మరియు Vite తో React TypeScript project సృష్టించండి.</p><pre><code>npm create vite@latest employee-ui -- --template react-ts
+cd employee-ui
+npm install
+npm run dev</code></pre><label><input type="checkbox" data-step="0"> Mark lesson complete</label></article><article><h2>2. Components and TypeScript</h2><p>Define Employee and Search types. Replace src/App.tsx with this component. The injected search function lets us test without a server.</p><p lang="te">Employee type, component, props మరియు state అర్థం చేసుకోండి.</p><pre><code>import { useState, type FormEvent } from 'react';
+export type Employee = { id: string; name: string };
+export type Search = (q: string) =&gt; Promise&lt;Employee[]&gt;;
+export default function App({ search }: { search: Search }) {
+  const [query, setQuery] = useState('');
+  const [rows, setRows] = useState&lt;Employee[]&gt;([]);
+  const [status, setStatus] = useState('idle');
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (status === 'loading') return;
+    const q = query.trim();
+    setRows([]);
+    if (!q || q.length &gt; 80) {
+      setStatus('invalid'); return;
+    }
+    setStatus('loading');
+    try { setRows(await search(q)); setStatus('success'); }
+    catch { setStatus('error'); }
+  }
+  return &lt;main&gt;
+    &lt;h1&gt;Employee search&lt;/h1&gt;
+    &lt;form onSubmit={submit}&gt;
+      &lt;label htmlFor="query"&gt;Employee name&lt;/label&gt;
+      &lt;input id="query" value={query}
+        disabled={status === 'loading'}
+        onChange={e =&gt; setQuery(e.target.value)} /&gt;
+      &lt;button disabled={status === 'loading'}&gt;Search&lt;/button&gt;
+    &lt;/form&gt;
+    &lt;p role="status"&gt;{status === 'loading' ? 'Searching…' :
+      status === 'invalid' ? 'Enter 1–80 characters.' :
+      status === 'error' ? 'Search failed. Try again.' :
+      status === 'success' ? (rows.length ? 'Results found' : 'No matches') : ''}&lt;/p&gt;
+    &lt;ul&gt;{rows.map(r =&gt; &lt;li key={r.id}&gt;{r.name}&lt;/li&gt;)}&lt;/ul&gt;
+  &lt;/main&gt;;
+}</code></pre><label><input type="checkbox" data-step="1"> Mark lesson complete</label></article><article><h2>3. Connect fictional data</h2><p>Create src/mockSearch.ts with this function. In src/main.tsx import mockSearch from './mockSearch' and replace <App /> with <App search={mockSearch} />. No real employee data is used.</p><p lang="te">Mock data తో API లేకుండా search పరీక్షించండి.</p><pre><code>import type { Search } from './App';
+const records = [
+  { id: 'EMP001', name: 'Alex Example' },
+  { id: 'EMP002', name: 'Priya Example' },
+  { id: 'EMP003', name: "O'Neil Example" }
+];
+export const mockSearch: Search = async q =&gt;
+  records.filter(r =&gt; r.name.toLowerCase().includes(q.toLowerCase()));</code></pre><label><input type="checkbox" data-step="2"> Mark lesson complete</label></article><article><h2>4. Connect a future API</h2><p>Replace the mock only when an authorized backend exists. Same-origin example; server must enforce authentication, authorization and validation. Do not store tokens in source code.</p><p lang="te">Backend సిద్ధమైన తర్వాత API connect చేయండి. Server లో permissions తప్పనిసరి.</p><pre><code>import type { Search } from './App';
+export const apiSearch: Search = async q =&gt; {
+  const res = await fetch('/api/employees?'+new URLSearchParams({q}), {credentials:'same-origin'});
+  if (!res.ok) throw new Error('Search failed');
+  return await res.json(); // validate response shape in production
+};</code></pre><label><input type="checkbox" data-step="3"> Mark lesson complete</label></article><article><h2>5. Automated testing</h2><p>Install test dependencies. Save the sample as src/App.test.tsx. Run the command below; cleanup is explicitly registered to isolate tests.</p><p lang="te">Vitest మరియు React Testing Library తో tests రాయండి.</p><pre><code>npm install -D vitest @testing-library/react jsdom
+npx vitest run --environment jsdom</code></pre><pre><code>import { afterEach } from 'vitest';
+import { cleanup } from '@testing-library/react';
+afterEach(cleanup);
+import { render, screen, fireEvent } from '@testing-library/react';
+import { test, expect, vi } from 'vitest';
+import App from './App';
+import { mockSearch } from './mockSearch';
+test('finds Alex regardless of case', async () =&gt; {
+  render(&lt;App search={mockSearch} /&gt;);
+  fireEvent.change(screen.getByLabelText('Employee name'), {target:{value:' alex '}});
+  fireEvent.click(screen.getByRole('button', {name:'Search'}));
+  expect(await screen.findByText('Alex Example')).toBeTruthy();
+});
+test('rejects blank input without calling search', () =&gt; {
+  const search = vi.fn(mockSearch);
+  render(&lt;App search={search} /&gt;);
+  fireEvent.click(screen.getByRole('button', {name:'Search'}));
+  expect(screen.getByRole('status').textContent).toBe('Enter 1–80 characters.');
+  expect(search).not.toHaveBeenCalled();
+});</code></pre><label><input type="checkbox" data-step="4"> Mark lesson complete</label></article><article><h2>6. Work with and without AI</h2><p>First implement the component yourself. Then use an approved AI tool to review accessibility, error handling and test gaps. Compare the suggestions against the ticket; explain every accepted change.</p><p lang="te">ముందుగా స్వయంగా code రాయండి. తర్వాత అనుమతి ఉన్న AI తో review చేయండి.</p><pre><code>Review this fictional React employee search component. Identify accessibility, state management and test gaps. Preserve server authorization. Do not invent API contracts or request confidential data.</code></pre><label><input type="checkbox" data-step="5"> Mark lesson complete</label></article><article><h2>7. Prepare a pull request</h2><p>Demonstrate matching, empty results, invalid input, loading and failure. Add tests for missing scenarios. Document mock limitations, screenshots, test output and reviewer questions.</p><p lang="te">PR లో screenshots, test results మరియు limitations నమోదు చేయండి.</p><p>Knowledge check: Can disabling a button enforce manager access? <details><summary>Reveal answer</summary>No. Authorization belongs on the server.</details></p><label><input type="checkbox" data-step="6"> Mark lesson complete</label></article><article><h2>Try employee search — browser simulation</h2><p>This interactive example uses plain JavaScript and fictional records, not a running React application or live API.</p><form id="demo"><label for="q">Employee name</label><input id="q"><button>Search</button></form><p id="result" role="status"></p><ul id="rows"></ul><p>Try Alex, Zoe, blank, or O'Neil. Enter !error to simulate failure.</p></article><aside><p id="progress" aria-live="polite"></p><button id="reset">Reset progress</button> · Progress stored locally.</aside><p>References: <a href="https://react.dev/">React</a> · <a href="https://vite.dev/guide/">Vite</a> · <a href="https://vitest.dev/">Vitest</a> · <a href="https://testing-library.com/docs/react-testing-library/intro/">Testing Library</a>.</p><aside><strong>Professional practice:</strong> Never rely on frontend controls alone for authorization.</aside><p><a href="/#ai-labs">Continue with AI workplace labs</a> · <a href="/#courses">Explore all courses</a></p></main><footer>Independent educational preview. Original instructional examples; no employment or certification guarantee. <a href="/#legal">Privacy and educational notices</a>. English and Telugu lesson explanations.</footer><script>const boxes=[...document.querySelectorAll('[data-step]')],key='tla-react-progress';let done=[];try{done=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(done))done=[]}catch{}function show(){boxes.forEach(b=>b.checked=done.includes(b.dataset.step));document.getElementById('progress').textContent=boxes.filter(b=>b.checked).length+' / 7 lessons self-reported complete'}boxes.forEach(b=>b.onchange=()=>{done=boxes.filter(x=>x.checked).map(x=>x.dataset.step);try{localStorage.setItem(key,JSON.stringify(done))}catch{}show()});document.getElementById('reset').onclick=()=>{done=[];try{localStorage.removeItem(key)}catch{}show()};show();document.getElementById('demo').onsubmit=e=>{e.preventDefault();const q=document.getElementById('q').value.trim(),r=document.getElementById('result'),list=document.getElementById('rows');list.replaceChildren();if(!q||q.length>80){r.textContent='Enter 1–80 characters.';return}if(q==='!error'){r.textContent='Simulated search failure. Try again.';return}const matches=['Alex Example','Priya Example',"O'Neil Example"].filter(n=>n.toLowerCase().includes(q.toLowerCase()));r.textContent=matches.length?'Results found':'No matches';matches.forEach(n=>{const li=document.createElement('li');li.textContent=n;list.append(li)})};</script></body></html>
