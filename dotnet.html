@@ -1,1 +1,66 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASP.NET Core backend | Tech Learning Academy</title><meta name="description" content="Learn HTTP endpoints, dependency injection and API validation."><link rel="canonical" href="https://tech-learning-academy.onrender.com/dotnet.html"><style>body{margin:0;background:#fffaf3;color:#233348;font:17px/1.7 system-ui,sans-serif}header,main,footer{max-width:850px;margin:auto;padding:24px}a{color:#175c54}article{background:white;border:1px solid #e8e0d6;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,44px);line-height:1.2}small{color:#53635f}aside{background:#e2f2e9;padding:18px;border-radius:12px}</style></head><body><header><a href="/">Tech Learning Academy</a> · Free corporate IT learning</header><main><small>FOUNDATION LESSON · FICTIONAL WORKPLACE PROJECT</small><h1>ASP.NET Core backend</h1><p>Learn HTTP endpoints, dependency injection and API validation.</p><article><h2>Workplace ticket</h2><p>Implement GET /api/employees?name=Alex.</p><h2>Practice assignment</h2><p>Define a response DTO, validate input, authorize the caller, inject a repository and pass cancellation tokens. Write xUnit tests for success and invalid input.</p><h2>Knowledge check</h2><p>How would you demonstrate that your solution meets the requirement?</p><details><summary>Suggested answer</summary><p>Document acceptance criteria, demonstrate expected behavior, test failure cases and request peer review before release.</p></details></article><aside><strong>Professional practice:</strong> Use parameterized database access and enforce authorization server-side.</aside><p><a href="/#ai-labs">Continue with AI workplace labs</a> · <a href="/#courses">Explore all courses</a></p></main><footer>Independent educational preview. Original instructional examples; no employment or certification guarantee. <a href="/#legal">Privacy and educational notices</a>. This lesson is in English; bilingual introductions are available on the homepage.</footer></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASP.NET Core backend | Tech Learning Academy</title><meta name="description" content="Learn HTTP endpoints, dependency injection and API validation."><link rel="canonical" href="https://tech-learning-academy.onrender.com/dotnet.html"><style>body{margin:0;background:#fffaf3;color:#233348;font:17px/1.7 system-ui,sans-serif}header,main,footer{max-width:850px;margin:auto;padding:24px}a{color:#175c54}article{background:white;border:1px solid #e8e0d6;border-radius:18px;padding:24px;margin:18px 0}h1{font-size:clamp(28px,5vw,44px);line-height:1.2}small{color:#53635f}aside{background:#e2f2e9;padding:18px;border-radius:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#18263c;color:white;padding:16px;border-radius:10px;font-size:14px}button,input,select{font:inherit;padding:8px;margin:4px}label{display:block}table{border-collapse:collapse;width:100%}td,th{padding:8px;border:1px solid #ddd;text-align:left}</style></head><body><header><a href="/">Tech Learning Academy</a> · Free corporate IT learning</header><main><small>FOUNDATION LESSON · FICTIONAL WORKPLACE PROJECT</small><h1>ASP.NET Core backend</h1><p>Learn HTTP endpoints, dependency injection and API validation.</p><aside>EMP-104 · <a href="corporate-it.html">Ticket requirements</a> · <a href="react.html">React frontend</a>. Local instructional code; no live identity provider or database is supplied.</aside><article><h2>1. Local setup</h2><p>Use .NET 10 SDK and a local terminal. These commands create an empty API and test project; package restore requires internet. Pin the JWT package to a supported 10.0 patch for your SDK; the wildcard below is for initial discovery, not reproducible production builds.</p><p lang="te">స్థానికంగా .NET SDK తో API మరియు test project సృష్టించండి.</p><pre><code>dotnet new web -n EmployeeApi -f net10.0
+dotnet new xunit -n EmployeeApi.Tests -f net10.0
+dotnet add EmployeeApi package Microsoft.AspNetCore.Authentication.JwtBearer --version '10.0.*'
+dotnet add EmployeeApi package Swashbuckle.AspNetCore
+dotnet add EmployeeApi.Tests reference EmployeeApi</code></pre><label><input type="checkbox" data-step="0"> Mark lesson complete</label></article><article><h2>2. C# fundamentals and dependency injection</h2><p>A record defines the response DTO. EmployeeSearch owns matching logic; the container supplies it to the endpoint. Singleton is suitable only for this immutable in-memory dataset. A database repository typically uses a scoped lifetime.</p><p lang="te">Record ద్వారా DTO, service ద్వారా business logic, dependency injection ద్వారా service పొందడం నేర్చుకోండి.</p><pre><code>public record Employee(string Id, string Name);
+// Register immutable training service:
+builder.Services.AddSingleton&lt;EmployeeSearch&gt;();</code></pre><label><input type="checkbox" data-step="1"> Mark lesson complete</label></article><article><h2>3. Build the API</h2><p>Replace EmployeeApi/Program.cs with the example. The endpoint uses q, matching the React lesson. ASP.NET web defaults serialize Id and Name as id and name. The example deliberately requires a configured trusted identity provider; without one, successful authenticated requests cannot be demonstrated. Do not bypass authorization.</p><p lang="te">React లోని q parameter తో API పనిచేస్తుంది. Server లో authorization మరియు validation తప్పనిసరి.</p><pre><code>using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton&lt;EmployeeSearch&gt;();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o =&gt; {
+        o.Authority = builder.Configuration["Auth:Authority"];
+        o.Audience = builder.Configuration["Auth:Audience"];
+    });
+builder.Services.AddAuthorization(o =&gt;
+    o.AddPolicy("Manager", p =&gt; p.RequireRole("Manager")));
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+var app = builder.Build();
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
+if (app.Environment.IsDevelopment()) {
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+app.MapGet("/api/employees", (string? q, EmployeeSearch service,
+    CancellationToken ct) =&gt; {
+    if (!EmployeeSearch.Valid(q)) return Results.BadRequest();
+    ct.ThrowIfCancellationRequested();
+    return Results.Ok(service.Find(q!.Trim()));
+}).RequireAuthorization("Manager");
+app.Run();
+
+public record Employee(string Id, string Name);
+public class EmployeeSearch {
+    private readonly Employee[] rows = [
+        new("EMP001", "Alex Example"),
+        new("EMP002", "Priya Example"),
+        new("EMP003", "O'Neil Example")
+    ];
+    public static bool Valid(string? q) =&gt;
+        q is not null &amp;&amp; q.Trim().Length is &gt;= 1 and &lt;= 80;
+    public Employee[] Find(string q) =&gt; rows.Where(e =&gt;
+        e.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToArray();
+}</code></pre><label><input type="checkbox" data-step="2"> Mark lesson complete</label></article><article><h2>4. Authentication and Swagger</h2><p>Configure Auth:Authority and Auth:Audience using approved identity-provider values, not invented URLs. Confirm issuer, audience, signature, expiration and role claim mapping with your team. Swagger is enabled only in Development. Use an approved client to obtain a manager access token and send it as Authorization: Bearer; this example does not configure Swagger's token entry UI. Never paste tokens into AI or GitHub.</p><p lang="te">Identity provider ద్వారా token పొందండి. Manager role ఉన్నవారికే access ఇవ్వాలి. Swagger development లో మాత్రమే ఉపయోగించండి.</p><pre><code>dotnet run --project EmployeeApi
+# Open /swagger at the HTTPS address printed by the app.
+# Use a trusted development certificate and approved identity provider.</code></pre><label><input type="checkbox" data-step="3"> Mark lesson complete</label></article><article><h2>5. HTTP contract and database transition</h2><p>401 for unauthenticated, 403 for authenticated non-manager, 400 for invalid q after authorization, 200 for matches or empty array. The in-memory service is not SQL. Later use bound SQL parameters and literal wildcard escaping; confirm collation semantics and cancellation with the database provider.</p><p lang="te">401, 403, 400, 200 status codes అర్థం చేసుకోండి. SQL లో parameters ఉపయోగించాలి.</p><table><tr><th>Request (manager unless stated)</th><th>Expected</th></tr><tr><td>?q=alex</td><td>200, Alex Example</td></tr><tr><td>?q=Zoe</td><td>200, []</td></tr><tr><td>missing or blank q</td><td>400</td></tr><tr><td>no valid token</td><td>401</td></tr><tr><td>non-manager token</td><td>403</td></tr></table><label><input type="checkbox" data-step="4"> Mark lesson complete</label></article><article><h2>6. xUnit and integration testing</h2><p>Save as EmployeeApi.Tests/SearchTests.cs. Run dotnet test. These unit tests cover the service, not HTTP security. Add WebApplicationFactory integration tests with a test-only authentication handler for 401, 403, 400 and 200; never ship the test handler.</p><p lang="te">xUnit తో unit tests రాయండి. API permissions కోసం integration tests అవసరం.</p><pre><code>using Xunit;
+public class SearchTests {
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Invalid(string? q) =&gt; Assert.False(EmployeeSearch.Valid(q));
+    [Fact]
+    public void TooLong() =&gt; Assert.False(EmployeeSearch.Valid(new string('a',81)));
+    [Fact]
+    public void CaseInsensitive() =&gt;
+        Assert.Equal("EMP001", Assert.Single(new EmployeeSearch().Find("alex")).Id);
+    [Fact]
+    public void NoMatch() =&gt; Assert.Empty(new EmployeeSearch().Find("Zoe"));
+    [Fact]
+    public void LiteralWildcard() =&gt; Assert.Empty(new EmployeeSearch().Find("%"));
+}</code></pre><pre><code>dotnet test EmployeeApi.Tests</code></pre><label><input type="checkbox" data-step="5"> Mark lesson complete</label></article><article><h2>7. AI review and corporate handoff</h2><p>Implement independently first. Ask an approved AI tool to identify missing tests and security assumptions, then verify its suggestions. Submit a PR with test output, contract, screenshots and limitations.</p><p lang="te">ముందుగా స్వయంగా code రాయండి. అనుమతి ఉన్న AI తో review చేసి ప్రతి మార్పును నిర్ధారించండి.</p><pre><code>Review this fictional ASP.NET Core employee search API for validation, authorization, dependency lifetime and test gaps. Preserve manager-only access. Do not request tokens, secrets or real records. Explain assumptions.</code></pre><label><input type="checkbox" data-step="6"> Mark lesson complete</label></article><article><h2>HTTP response simulator</h2><p>Plain JavaScript teaching simulation only; role selection is not real authentication.</p><form id="demo"><label>Caller <select id="role"><option value="manager">Manager</option><option value="other">Non-manager</option><option value="none">Unauthenticated</option></select></label><label>Search <input id="q" value="Alex"></label><button>Send simulated GET</button></form><pre id="result" role="status"></pre></article><aside><p id="progress" aria-live="polite"></p><button id="reset">Reset progress</button> · Stored locally.</aside><p>References: <a href="https://learn.microsoft.com/aspnet/core/">ASP.NET Core</a> · <a href="https://learn.microsoft.com/dotnet/csharp/">C#</a> · <a href="https://xunit.net/">xUnit</a>.</p><aside><strong>Professional practice:</strong> Use parameterized database access and enforce authorization server-side.</aside><p><a href="/#ai-labs">Continue with AI workplace labs</a> · <a href="/#courses">Explore all courses</a></p></main><footer>Independent educational preview. Original instructional examples; no employment or certification guarantee. <a href="/#legal">Privacy and educational notices</a>. English and Telugu explanations.</footer><script>const boxes=[...document.querySelectorAll('[data-step]')],key='tla-dotnet-progress';let done=[];try{done=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(done))done=[]}catch{}function show(){boxes.forEach(b=>b.checked=done.includes(b.dataset.step));document.getElementById('progress').textContent=boxes.filter(b=>b.checked).length+' / 7 lessons self-reported complete'}boxes.forEach(b=>b.onchange=()=>{done=boxes.filter(x=>x.checked).map(x=>x.dataset.step);try{localStorage.setItem(key,JSON.stringify(done))}catch{}show()});document.getElementById('reset').onclick=()=>{done=[];try{localStorage.removeItem(key)}catch{}show()};show();document.getElementById('demo').onsubmit=e=>{e.preventDefault();const role=document.getElementById('role').value,q=document.getElementById('q').value.trim();let status,body;if(role==='none'){status=401;body='Unauthorized'}else if(role!=='manager'){status=403;body='Forbidden'}else if(!q||q.length>80){status=400;body='Invalid query'}else{status=200;body=[{id:'EMP001',name:'Alex Example'},{id:'EMP002',name:'Priya Example'},{id:'EMP003',name:"O'Neil Example"}].filter(r=>r.name.toLowerCase().includes(q.toLowerCase()))}document.getElementById('result').textContent='HTTP '+status+'\n'+JSON.stringify(body,null,2)};</script></body></html>
